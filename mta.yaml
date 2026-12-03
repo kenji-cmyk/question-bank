@@ -10,7 +10,15 @@ build-parameters:
       commands:
         - npm ci
         - npx cds build --production
+        - >-
+          node -e "const fs = require('node:fs');
+          const router = 'gen/approuter';
+          fs.mkdirSync(router, { recursive: true });
+          fs.rmSync(router + '/resources', { recursive: true, force: true });
+          for (const file of ['package.json', 'xs-app.json']) fs.copyFileSync('.deploy/app-router/' + file, router + '/' + file);"
 modules:
+
+#####################################################################################
   - name: question-bank-srv
     type: nodejs
     path: gen/srv
@@ -27,6 +35,7 @@ modules:
       - name: question-bank-auth
       - name: question-bank-db
 
+#####################################################################################
   - name: question-bank-db-deployer
     type: hdb
     path: gen/db
@@ -34,9 +43,28 @@ modules:
       buildpack: nodejs_buildpack
     requires:
       - name: question-bank-db
+
+#####################################################################################
+  - name: question-bank-frontend
+    type: html5
+    path: app/questionaire-ui
+    build-parameters:
+      builder: custom
+      commands:
+        - npm ci --include=dev
+        - npm run build
+      build-result: dist
+      supported-platforms: []
+
+#####################################################################################
   - name: question-bank
     type: approuter.nodejs
-    path: .deploy/app-router
+    path: gen/approuter
+    build-parameters:
+      requires:
+        - name: question-bank-frontend
+          artifacts: ["*"]
+          target-path: resources/
     parameters:
       keep-existing-routes: true
       disk-quota: 256M

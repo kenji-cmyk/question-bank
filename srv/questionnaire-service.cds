@@ -3,13 +3,13 @@ using {cnma.questionnaire as views} from '../view/view';
 
 @path: 'questionnaire'
 service QuestionnaireService {
-    @cds.redirection.target
+    @cds.redirection.target: true
     entity Questionnaires as projection on db.Questionnaires;
 
-    @cds.redirection.target
+    @cds.redirection.target: true
     entity Questions      as projection on db.Questions;
 
-    @cds.redirection.target
+    @cds.redirection.target: true
     entity Answers        as projection on db.Answers;
 
     @readonly
@@ -25,14 +25,23 @@ service QuestionnaireService {
     view QuestionAnswersView as select from views.QuestionAnswersView;
 
     @readonly
-    view QuestionnaireDetailsView as select from views.QuestionnaireDetailsView {
-        *,
-        key case
-            when answerID is not null then concat('answer:', answerID)
-            when questionID is not null then concat('question:', questionID)
-            else concat('questionnaire:', questionnaireID)
-        end as detailID : String(50)
-    };
+    view QuestionnaireDetailsView as
+        select from views.QuestionnaireDetailsView {
+                *,
+            key case
+                    when answerID is not null
+                         then concat(
+                                  'answer:', answerID
+                              )
+                    when questionID is not null
+                         then concat(
+                                  'question:', questionID
+                              )
+                    else concat(
+                             'questionnaire:', questionnaireID
+                         )
+                end as detailID : String(50)
+        };
 }
 
 annotate QuestionnaireService.Questionnaires with {
